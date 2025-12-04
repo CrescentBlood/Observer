@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Observer | Investasi Mudah Untuk Semua</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Prop-types -->
+    <script src="https://unpkg.com/prop-types/prop-types.min.js"></script>
+    
+    <!-- Recharts -->
+    <script src="https://unpkg.com/recharts@2.10.3/umd/Recharts.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        /* Mengatur Konfigurasi Warna Turquoise */
+        :root {
+            --brand-primary: #0D9488; /* Teal 600 */
+            --brand-light: #CCFBF1;   /* Teal 100 */
+            --brand-dark: #115E59;    /* Teal 800 */
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC; 
+            color: #1E293B; 
+            scroll-behavior: smooth; /* Smooth scroll for anchor links */
+        }
+        
+        .text-brand {
+            color: var(--brand-primary);
+        }
+        
+        .bg-brand {
+            background-color: var(--brand-primary);
+        }
+
+        .border-brand {
+            border-color: var(--brand-primary);
+        }
+
+        /* Card Styles */
+        .app-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: 1px solid #F1F5F9;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .app-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+        }
+
+        /* Gradient for Hero - Turquoise Theme */
+        .hero-bg {
+            background: linear-gradient(180deg, #F0FDFA 0%, #F8FAFC 100%);
+        }
+
+        .hide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        
+        /* Animation for Modal */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-animate {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        /* Marquee for ticker */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 30s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = window.Recharts;
+
+        // --- Mock Data ---
+        
+        // Detail Data Produk
+        const productDetails = {
+            reksadana: [
+                { name: 'Sucorinvest Money Market', type: 'Pasar Uang', return: '4.52% / thn', risk: 'Rendah', logo: 'S' },
+                { name: 'Manulife Obligasi Negara', type: 'Pendapatan Tetap', return: '6.80% / thn', risk: 'Sedang', logo: 'M' },
+                { name: 'Schroder Dana Prestasi Plus', type: 'Saham', return: '12.45% / thn', risk: 'Tinggi', logo: 'P' },
+                { name: 'BNI-AM Indeks IDX30', type: 'Indeks', return: '8.20% / thn', risk: 'Tinggi', logo: 'B' }
+            ],
+            saham: {
+                indo: [
+                    { code: 'BBCA', name: 'Bank Central Asia Tbk', price: 'Rp 9.850', change: '+1.25%', up: true },
+                    { code: 'BBRI', name: 'Bank Rakyat Indonesia', price: 'Rp 5.600', change: '+0.85%', up: true },
+                    { code: 'TLKM', name: 'Telkom Indonesia', price: 'Rp 3.210', change: '-0.50%', up: false },
+                    { code: 'ASII', name: 'Astra International', price: 'Rp 5.100', change: '-1.20%', up: false }
+                ],
+                global: [
+                    { code: 'AAPL', name: 'Apple Inc.', price: '$175.40', change: '+0.50%', up: true },
+                    { code: 'NVDA', name: 'NVIDIA Corp', price: '$890.00', change: '+2.10%', up: true },
+                    { code: 'TSLA', name: 'Tesla Inc.', price: '$170.20', change: '-1.50%', up: false },
+                    { code: 'AMZN', name: 'Amazon.com', price: '$180.10', change: '+0.30%', up: true }
+                ]
+            },
+            sbn: [
+                { name: 'SBR013', type: 'Savings Bond Ritel', coupon: '6.40%', tenor: '2 Tahun' },
+                { name: 'ORI023', type: 'Obligasi Ritel', coupon: '5.90%', tenor: '3 Tahun' },
+                { name: 'ST010', type: 'Sukuk Tabungan', coupon: '6.25%', tenor: '2 Tahun' }
+            ],
+            obligasi: [
+                { name: 'FR0096', type: 'Government Bond', yield: '6.85%', maturity: '15 Mei 2033' },
+                { name: 'PBS032', type: 'Project Based Sukuk', yield: '6.50%', maturity: '15 Jul 2026' },
+                { name: 'INKA01', type: 'Corporate Bond', yield: '7.20%', maturity: '10 Jan 2025' }
+            ]
+        };
+
+        // Kategori Produk (Kembali ke versi Ikon)
+        const categories = [
+            { id: 'reksadana', name: 'Reksadana', icon: 'sprout', color: 'bg-teal-100 text-teal-600', desc: 'Investasi mulai 10rb' },
+            { id: 'saham', name: 'Saham', icon: 'bar-chart-2', color: 'bg-purple-100 text-purple-600', desc: 'Indo & Global' },
+            { id: 'sbn', name: 'SBN', icon: 'shield-check', color: 'bg-blue-100 text-blue-600', desc: 'Dijamin negara' },
+            { id: 'obligasi', name: 'Obligasi', icon: 'landmark', color: 'bg-orange-100 text-orange-600', desc: 'Pendapatan tetap' },
+        ];
+
+        // Format Rupiah
+        const formatIDR = (value) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
+        };
+
+        // --- Components ---
+
+        const Navbar = ({ onOpenAuth }) => {
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+            return (
+                <nav className="fixed w-full z-50 bg-white/80 backdrop-blur-md border-b border-slate-100">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between h-20">
+                            {/* Logo */}
+                            <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo(0,0)}>
+                                <div className="w-10 h-10 bg-brand rounded-full flex items-center justify-center shadow-lg shadow-teal-200">
+                                    <i data-lucide="leaf" className="text-white w-6 h-6"></i>
+                                </div>
+                                <span className="font-extrabold text-2xl tracking-tight text-slate-800">Observer</span>
+                            </div>
+                            
+                            {/* Desktop Menu */}
+                            <div className="hidden md:flex items-center space-x-8">
+                                <a href="#" className="text-slate-600 font-semibold hover:text-teal-600 transition-colors">Produk</a>
+                                <a href="#market" className="text-slate-600 font-semibold hover:text-teal-600 transition-colors">Market Data</a>
+                                <a href="#academy" className="text-slate-600 font-semibold hover:text-teal-600 transition-colors">Academy</a>
+                                <a href="#about" className="text-slate-600 font-semibold hover:text-teal-600 transition-colors">Tentang Kami</a>
+                            </div>
+
+                            {/* Auth Buttons */}
+                            <div className="hidden md:flex items-center gap-3">
+                                <button 
+                                    onClick={() => onOpenAuth('login')}
+                                    className="text-slate-600 font-bold px-4 py-2 hover:bg-slate-50 rounded-full transition-colors"
+                                >
+                                    Masuk
+                                </button>
+                                <button 
+                                    onClick={() => onOpenAuth('register')}
+                                    className="bg-brand hover:bg-teal-700 text-white px-6 py-2.5 rounded-full font-bold shadow-lg shadow-teal-200 transition-transform transform hover:-translate-y-0.5"
+                                >
+                                    Daftar
+                                </button>
+                            </div>
+
+                            {/* Mobile Menu Button */}
+                            <div className="md:hidden">
+                                <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-slate-600">
+                                    <i data-lucide="menu"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+
+        const AuthModal = ({ isOpen, onClose, initialTab }) => {
+            const [activeTab, setActiveTab] = useState('register');
+
+            useEffect(() => {
+                if(isOpen && initialTab) {
+                    setActiveTab(initialTab);
+                }
+            }, [isOpen, initialTab]);
+
+            if (!isOpen) return null;
+
+            return (
+                <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
+                    <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-md relative z-10 modal-animate overflow-hidden">
+                        
+                        {/* Header Image/Pattern */}
+                        <div className="h-32 bg-gradient-to-r from-teal-500 to-teal-600 relative overflow-hidden flex items-center justify-center">
+                            <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20"></div>
+                            <div className="text-center z-10">
+                                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-lg mx-auto mb-2">
+                                    <i data-lucide="leaf" className="text-teal-600 w-6 h-6"></i>
+                                </div>
+                                <h3 className="text-white font-bold text-xl">Observer</h3>
+                            </div>
+                            <button onClick={onClose} className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full text-white transition-colors">
+                                <i data-lucide="x" className="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <div className="p-8">
+                            {/* Tab Switcher */}
+                            <div className="flex bg-slate-100 p-1 rounded-xl mb-6">
+                                <button 
+                                    onClick={() => setActiveTab('register')}
+                                    className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${activeTab === 'register' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                >
+                                    Daftar
+                                </button>
+                                <button 
+                                    onClick={() => setActiveTab('login')}
+                                    className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${activeTab === 'login' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                >
+                                    Masuk
+                                </button>
+                            </div>
+
+                            <div className="space-y-6">
+                                {/* Social Login Buttons */}
+                                <div className="space-y-3">
+                                    {/* Google */}
+                                    <button className="w-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl flex items-center justify-center gap-3 transition-colors relative">
+                                        <svg className="w-5 h-5" viewBox="0 0 24 24">
+                                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                                        </svg>
+                                        {activeTab === 'register' ? 'Daftar dengan Google' : 'Masuk dengan Google'}
+                                    </button>
+
+                                    {/* Facebook - Added */}
+                                    <button className="w-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl flex items-center justify-center gap-3 transition-colors relative">
+                                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="#1877F2">
+                                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                                        </svg>
+                                        {activeTab === 'register' ? 'Daftar dengan Facebook' : 'Masuk dengan Facebook'}
+                                    </button>
+                                </div>
+
+                                <div className="relative flex items-center justify-center">
+                                    <div className="absolute w-full h-px bg-slate-200"></div>
+                                    <span className="relative bg-white px-3 text-xs font-bold text-slate-400 uppercase">
+                                        Atau gunakan No. HP
+                                    </span>
+                                </div>
+
+                                {/* Form Inputs */}
+                                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); alert("Fitur ini dalam mode demo!"); onClose(); }}>
+                                    
+                                    {activeTab === 'register' && (
+                                        <div className="space-y-1">
+                                            <label className="text-sm font-bold text-slate-700 ml-1">Nama Lengkap</label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                                    <i data-lucide="user" className="w-5 h-5"></i>
+                                                </div>
+                                                <input type="text" placeholder="Contoh: Budi Santoso" className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-medium" />
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div className="space-y-1">
+                                        <label className="text-sm font-bold text-slate-700 ml-1">Nomor Telepon</label>
+                                        <div className="relative">
+                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                                <span className="font-bold text-slate-500">+62</span>
+                                            </div>
+                                            <input type="tel" placeholder="812 3456 7890" className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-medium" />
+                                        </div>
+                                        {activeTab === 'register' && <p className="text-xs text-slate-400 ml-1">Kode OTP akan dikirim ke nomor ini.</p>}
+                                    </div>
+
+                                    {activeTab === 'login' && (
+                                         <div className="space-y-1">
+                                            <label className="text-sm font-bold text-slate-700 ml-1">Password / PIN</label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                                    <i data-lucide="lock" className="w-5 h-5"></i>
+                                                </div>
+                                                <input type="password" placeholder="******" className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white font-medium" />
+                                            </div>
+                                            <div className="text-right">
+                                                <a href="#" className="text-xs font-bold text-teal-600 hover:underline">Lupa Password?</a>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <button className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-teal-200 transition-all transform active:scale-95">
+                                        {activeTab === 'register' ? 'Daftar Sekarang' : 'Masuk ke Akun'}
+                                    </button>
+                                </form>
+
+                                <div className="text-center">
+                                    <p className="text-sm text-slate-500 font-medium">
+                                        {activeTab === 'register' ? 'Sudah punya akun? ' : 'Belum punya akun? '}
+                                        <button 
+                                            onClick={() => setActiveTab(activeTab === 'register' ? 'login' : 'register')}
+                                            className="text-teal-600 font-bold hover:underline"
+                                        >
+                                            {activeTab === 'register' ? 'Masuk disini' : 'Daftar dulu'}
+                                        </button>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Hero = () => {
+            const scrollToDownload = () => {
+                const footer = document.getElementById('download-area');
+                if (footer) {
+                    footer.scrollIntoView({ behavior: 'smooth' });
+                }
+            };
+
+            return (
+                <div className="hero-bg pt-32 pb-20 overflow-hidden relative">
+                    {/* Background Decorative Blobs */}
+                    <div className="absolute top-20 left-10 w-64 h-64 bg-teal-200/40 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
+                    <div className="absolute top-20 right-10 w-64 h-64 bg-cyan-200/40 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
+
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col lg:flex-row items-center gap-12">
+                            
+                            {/* Text Content */}
+                            <div className="lg:w-1/2 text-center lg:text-left z-10">
+                                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-teal-100 text-teal-600 text-sm font-bold mb-6 shadow-sm">
+                                    <span className="flex h-2 w-2 relative">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
+                                    </span>
+                                    Aplikasi Investasi Pemula #1
+                                </div>
+                                <h1 className="text-5xl lg:text-6xl font-extrabold text-slate-900 leading-[1.15] mb-6">
+                                    Investasi Cerdas, <br/>
+                                    <span className="text-teal-500">Masa Depan Cerah.</span>
+                                </h1>
+                                <p className="text-lg text-slate-500 mb-8 max-w-lg mx-auto lg:mx-0 font-medium">
+                                    Observer membantu kamu memilih investasi terbaik secara otomatis. Mulai dari Rp 10.000, pelajari ilmunya, dan raih kebebasan finansial.
+                                </p>
+                                <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                                    <button onClick={scrollToDownload} className="bg-brand text-white px-8 py-4 rounded-full font-bold text-lg shadow-xl shadow-teal-200 hover:shadow-teal-300 transition-all flex items-center justify-center gap-2">
+                                        Download Aplikasi <i data-lucide="arrow-down-circle" className="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                                <p className="mt-4 text-sm text-slate-400 font-semibold">
+                                    <i data-lucide="check-circle" className="w-4 h-4 inline mr-1 text-teal-500"></i>
+                                    Terdaftar dan diawasi oleh OJK
+                                </p>
+                            </div>
+
+                            {/* UI Mockup (Phone Image Changed) */}
+                            <div className="lg:w-1/2 relative w-full flex justify-center lg:justify-end">
+                                {/* Decorative elements behind phone */}
+                                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[350px] h-[650px] bg-teal-500/10 rounded-full blur-3xl -z-10"></div>
+                                
+                                <div className="relative z-20 w-full max-w-sm">
+                                    {/* Updated Phone Frame Mockup Image */}
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=1000&auto=format&fit=crop" 
+                                        alt="Aplikasi Observer di Smartphone" 
+                                        className="rounded-[40px] shadow-2xl border-8 border-white w-full object-cover h-[600px] hover:scale-105 transition-transform duration-500"
+                                    />
+                                    
+                                    {/* Floating Badges */}
+                                    <div className="absolute top-10 -left-6 bg-white p-4 rounded-2xl shadow-xl z-30 animate-bounce" style={{ animationDuration: '4s' }}>
+                                        <div className="flex items-center gap-3">
+                                            <div className="bg-teal-100 p-2 rounded-full text-teal-600">
+                                                <i data-lucide="shield-check" className="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-slate-400 font-bold">Keamanan</p>
+                                                <p className="text-sm font-bold text-slate-800">Bank-Grade</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="absolute bottom-20 -right-6 bg-white p-4 rounded-2xl shadow-xl z-30 animate-bounce" style={{ animationDuration: '3s', animationDelay: '1s' }}>
+                                        <div className="flex items-center gap-3">
+                                            <div className="bg-purple-100 p-2 rounded-full text-purple-600">
+                                                <i data-lucide="trending-up" className="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-slate-400 font-bold">Return Rata-rata</p>
+                                                <p className="text-sm font-bold text-slate-800">+12.5% / thn</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Products = () => {
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [stockRegion, setStockRegion] = useState('indo'); // 'indo' or 'global'
+
+            const handleClose = () => {
+                setSelectedProduct(null);
+                setStockRegion('indo'); // reset
+            };
+
+            const renderModalContent = () => {
+                const type = selectedProduct;
+                
+                if (type === 'saham') {
+                    const data = productDetails.saham[stockRegion];
+                    return (
+                        <div>
+                            <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl w-fit">
+                                <button 
+                                    onClick={() => setStockRegion('indo')}
+                                    className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${stockRegion === 'indo' ? 'bg-white text-purple-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                >
+                                    Indonesia (IDX)
+                                </button>
+                                <button 
+                                    onClick={() => setStockRegion('global')}
+                                    className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${stockRegion === 'global' ? 'bg-white text-purple-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                >
+                                    Global (US)
+                                </button>
+                            </div>
+                            <div className="space-y-3">
+                                {data.map((item, idx) => (
+                                    <div key={idx} className="flex items-center justify-between p-3 border border-slate-100 rounded-2xl hover:bg-slate-50 transition-colors">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-xs">
+                                                {item.code.substring(0,2)}
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-slate-800">{item.code}</p>
+                                                <p className="text-xs text-slate-500">{item.name}</p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="font-bold text-slate-800">{item.price}</p>
+                                            <p className={`text-xs font-bold ${item.up ? 'text-green-500' : 'text-red-500'}`}>{item.change}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <button className="w-full mt-6 bg-purple-600 text-white py-3 rounded-xl font-bold hover:bg-purple-700 transition-colors">
+                                Lihat Semua Saham
+                            </button>
+                        </div>
+                    );
+                }
+
+                if (type === 'reksadana') {
+                    return (
+                        <div className="space-y-4">
+                            {productDetails.reksadana.map((item, idx) => (
+                                <div key={idx} className="p-4 border border-slate-100 rounded-2xl hover:border-teal-200 transition-colors cursor-pointer group">
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div className="flex gap-3">
+                                            <div className="w-10 h-10 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center font-bold">
+                                                {item.logo}
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-slate-800 text-sm">{item.name}</p>
+                                                <p className="text-xs text-slate-500">{item.type}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-between items-center mt-3 pt-3 border-t border-slate-50">
+                                        <div>
+                                            <p className="text-xs text-slate-400">Return 1Y</p>
+                                            <p className="text-sm font-bold text-teal-600">{item.return}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-xs text-slate-400">Risiko</p>
+                                            <p className="text-sm font-bold text-slate-700">{item.risk}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                            <button className="w-full mt-2 bg-teal-600 text-white py-3 rounded-xl font-bold hover:bg-teal-700 transition-colors">
+                                Eksplor Reksadana
+                            </button>
+                        </div>
+                    );
+                }
+
+                 if (type === 'sbn') {
+                    return (
+                        <div className="space-y-3">
+                            {productDetails.sbn.map((item, idx) => (
+                                <div key={idx} className="bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
+                                    <div className="flex justify-between mb-2">
+                                        <h4 className="font-bold text-blue-900">{item.name}</h4>
+                                        <span className="bg-blue-200 text-blue-800 text-xs px-2 py-0.5 rounded-full font-bold">{item.coupon}</span>
+                                    </div>
+                                    <p className="text-xs text-blue-600 mb-2">{item.type}</p>
+                                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                                        <i data-lucide="clock" className="w-3 h-3"></i> Tenor {item.tenor}
+                                    </div>
+                                </div>
+                            ))}
+                            <button className="w-full mt-4 bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-colors">
+                                Pesan SBN Sekarang
+                            </button>
+                        </div>
+                    );
+                }
+
+                 if (type === 'obligasi') {
+                    return (
+                        <div className="space-y-3">
+                             {productDetails.obligasi.map((item, idx) => (
+                                <div key={idx} className="bg-orange-50/50 p-4 rounded-2xl border border-orange-100">
+                                    <div className="flex justify-between mb-1">
+                                        <h4 className="font-bold text-orange-900">{item.name}</h4>
+                                        <span className="text-orange-600 font-bold text-sm">YTM {item.yield}</span>
+                                    </div>
+                                    <p className="text-xs text-slate-500 mb-2">{item.type}</p>
+                                    <p className="text-xs text-slate-400">Jatuh Tempo: {item.maturity}</p>
+                                </div>
+                            ))}
+                            <button className="w-full mt-4 bg-orange-600 text-white py-3 rounded-xl font-bold hover:bg-orange-700 transition-colors">
+                                Lihat Pasar Sekunder
+                            </button>
+                        </div>
+                    );
+                }
+            };
+
+            return (
+                <div className="py-16 bg-white relative">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-bold text-slate-900 mb-3">Pilihan Produk Investasi</h2>
+                            <p className="text-slate-500 font-medium">Klik produk untuk melihat detail pilihan.</p>
+                        </div>
+
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                            {categories.map((item) => (
+                                <div 
+                                    key={item.id} 
+                                    onClick={() => setSelectedProduct(item.id)}
+                                    className="app-card p-6 flex flex-col items-center text-center cursor-pointer group hover:border-teal-200 relative overflow-hidden"
+                                >
+                                    <div className={`w-16 h-16 rounded-[24px] flex items-center justify-center mb-4 ${item.color} group-hover:scale-110 transition-transform duration-300`}>
+                                        <i data-lucide={item.icon} className="w-8 h-8"></i>
+                                    </div>
+                                    <h3 className="text-lg font-bold text-slate-800 mb-1">{item.name}</h3>
+                                    <p className="text-sm text-slate-400 font-medium">{item.desc}</p>
+                                    
+                                    {/* Click hint */}
+                                    <div className="absolute bottom-0 w-full h-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Modal */}
+                    {selectedProduct && (
+                        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={handleClose}></div>
+                            <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-md relative z-10 modal-animate overflow-hidden max-h-[90vh] flex flex-col">
+                                <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                                    <h3 className="text-xl font-bold text-slate-800 capitalize">
+                                        Produk {selectedProduct}
+                                    </h3>
+                                    <button onClick={handleClose} className="p-2 bg-slate-200 rounded-full hover:bg-slate-300 transition-colors">
+                                        <i data-lucide="x" className="w-4 h-4 text-slate-600"></i>
+                                    </button>
+                                </div>
+                                <div className="p-6 overflow-y-auto">
+                                    {renderModalContent()}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const MarketAnalysis = () => {
+            const [activeTab, setActiveTab] = useState('nasional');
+
+            // Initial Data
+            const [marketData, setMarketData] = useState({
+                nasional: {
+                    indices: [
+                        { name: 'IHSG', value: 7250.45, change: 32.10, percent: 0.44, isUp: true },
+                        { name: 'LQ45', value: 980.20, change: -2.50, percent: -0.25, isUp: false },
+                        { name: 'KOMPAS100', value: 1150.30, change: 5.10, percent: 0.45, isUp: true },
+                        { name: 'IDX30', value: 495.60, change: -1.20, percent: -0.24, isUp: false },
+                    ],
+                    movers: [
+                        { code: 'BREN', price: 9200, percent: 5.50, isUp: true },
+                        { code: 'BBCA', price: 9900, percent: 1.25, isUp: true },
+                        { code: 'GOTO', price: 68, percent: -2.85, isUp: false },
+                        { code: 'TLKM', price: 3100, percent: -1.10, isUp: false },
+                    ]
+                },
+                internasional: {
+                    indices: [
+                        { name: 'Dow Jones', value: 39087.30, change: 120.50, percent: 0.31, isUp: true },
+                        { name: 'S&P 500', value: 5180.40, change: 25.10, percent: 0.49, isUp: true },
+                        { name: 'Nasdaq', value: 16300.20, change: 80.40, percent: 0.50, isUp: true },
+                        { name: 'Nikkei 225', value: 38500.10, change: -150.20, percent: -0.39, isUp: false },
+                    ],
+                    movers: [
+                        { code: 'NVDA', price: 890.50, percent: 3.20, isUp: true },
+                        { code: 'TSLA', price: 175.40, percent: -1.50, isUp: false },
+                        { code: 'AAPL', price: 170.10, percent: 0.80, isUp: true },
+                        { code: 'MSFT', price: 420.30, percent: 1.10, isUp: true },
+                    ]
+                },
+                komoditas: {
+                    indices: [
+                        { name: 'Gold', value: 2350.50, change: 15.20, percent: 0.65, isUp: true },
+                        { name: 'WTI Crude', value: 82.40, change: -0.50, percent: -0.60, isUp: false },
+                        { name: 'USD/IDR', value: 15890, change: 20.00, percent: 0.13, isUp: false }, 
+                        { name: 'Bitcoin', value: 69500, change: 1200, percent: 1.75, isUp: true },
+                    ],
+                    movers: [
+                        { code: 'CPO', price: 4200, percent: 1.20, isUp: true },
+                        { code: 'Coal', price: 130.50, percent: -0.50, isUp: false },
+                        { code: 'Nickel', price: 17500, percent: 0.80, isUp: true },
+                        { code: 'Tin', price: 28000, percent: 2.10, isUp: true },
+                    ]
+                }
+            });
+
+            // Live Update Simulation Effect
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setMarketData(prevData => {
+                        const newData = { ...prevData };
+                        
+                        // Helper to fluctuate value slightly
+                        const fluctuate = (val, isPrice = false) => {
+                            const change = val * (Math.random() * 0.002 - 0.001); // +/- 0.1%
+                            return val + change;
+                        };
+
+                        // Update National Indices
+                        newData.nasional.indices = prevData.nasional.indices.map(idx => ({
+                            ...idx,
+                            value: fluctuate(idx.value)
+                        }));
+                        newData.nasional.movers = prevData.nasional.movers.map(m => ({
+                            ...m,
+                            price: fluctuate(m.price, true)
+                        }));
+
+                        // Update International
+                         newData.internasional.indices = prevData.internasional.indices.map(idx => ({
+                            ...idx,
+                            value: fluctuate(idx.value)
+                        }));
+                        newData.internasional.movers = prevData.internasional.movers.map(m => ({
+                            ...m,
+                            price: fluctuate(m.price, true)
+                        }));
+                        
+                        // Update Commodities
+                         newData.komoditas.indices = prevData.komoditas.indices.map(idx => ({
+                            ...idx,
+                            value: fluctuate(idx.value)
+                        }));
+
+                        return newData;
+                    });
+                }, 2000); // Update every 2 seconds
+
+                return () => clearInterval(interval);
+            }, []);
+
+            // Helper for formatting numbers
+            const fmt = (num) => num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            const currentData = marketData[activeTab];
+
+            return (
+                <div id="market" className="py-20 bg-slate-900 text-white border-t border-slate-800">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
+                            <div>
+                                <h2 className="text-3xl font-bold mb-2 flex items-center gap-2">
+                                    <i data-lucide="activity" className="text-teal-400 animate-pulse"></i> Market Data Center
+                                </h2>
+                                <p className="text-slate-400 text-sm flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-green-500 animate-ping"></span>
+                                    Live Real-time market overview & analysis powered by Observer.
+                                </p>
+                            </div>
+                            
+                            {/* Tabs */}
+                            <div className="bg-slate-800 p-1 rounded-lg flex gap-1">
+                                {Object.keys(marketData).map((key) => (
+                                    <button
+                                        key={key}
+                                        onClick={() => setActiveTab(key)}
+                                        className={`px-4 py-2 rounded-md text-sm font-bold capitalize transition-all ${
+                                            activeTab === key ? 'bg-teal-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                                        }`}
+                                    >
+                                        {key}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* News Ticker */}
+                        <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-3 mb-8 flex items-center gap-4 overflow-hidden">
+                            <span className="bg-red-600 text-white text-xs font-bold px-2 py-1 rounded uppercase tracking-wider shrink-0">Breaking News</span>
+                            <div className="marquee-container w-full">
+                                <div className="marquee-content text-sm text-slate-300">
+                                    The Fed mempertahankan suku bunga acuan — IHSG diprediksi menguat terbatas besok — Bitcoin tembus level resistensi $70k — Harga minyak mentah dunia stabil di kisaran $80 per barel — Emiten perbankan cetak laba bersih tertinggi sepanjang sejarah.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            {/* Main Indices */}
+                            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {currentData.indices.map((item, idx) => (
+                                    <div key={idx} className="bg-slate-800 rounded-xl p-6 border-l-4 hover:bg-slate-750 transition-colors border-slate-700 hover:border-teal-500 group">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <h3 className="text-lg font-bold text-slate-200">{item.name}</h3>
+                                            <span className={`px-2 py-1 rounded text-xs font-bold ${item.isUp ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                                                {item.percent}%
+                                            </span>
+                                        </div>
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="text-3xl font-mono font-bold transition-all duration-300">{fmt(item.value)}</span>
+                                        </div>
+                                        <div className={`text-sm mt-1 font-mono ${item.isUp ? 'text-green-500' : 'text-red-500'}`}>
+                                            {item.isUp ? '+' : ''}{fmt(item.change)}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Market Movers List */}
+                            <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 h-full">
+                                <h3 className="text-slate-400 text-xs font-bold uppercase tracking-wider mb-4 border-b border-slate-700 pb-2">
+                                    Market Movers ({activeTab})
+                                </h3>
+                                <div className="space-y-4">
+                                    {currentData.movers.map((item, idx) => (
+                                        <div key={idx} className="flex justify-between items-center group cursor-pointer">
+                                            <div className="flex items-center gap-3">
+                                                <div className={`w-2 h-2 rounded-full ${item.isUp ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                                <span className="font-bold text-white group-hover:text-teal-400 transition-colors">{item.code}</span>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="font-mono text-slate-300 text-sm transition-all">{fmt(item.price)}</div>
+                                                <div className={`text-xs font-bold ${item.isUp ? 'text-green-400' : 'text-red-400'}`}>
+                                                    {item.isUp ? '+' : ''}{item.percent}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button className="w-full mt-6 text-xs font-bold text-slate-400 hover:text-white border border-slate-600 rounded-lg py-2 hover:border-slate-400 transition-all">
+                                    View Full Screener
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const RoboAdvisor = () => {
+            const [showModal, setShowModal] = useState(false);
+            const [step, setStep] = useState(0);
+            const [score, setScore] = useState(0);
+
+            const questions = [
+                {
+                    q: "Berapa lama rencana jangka waktu investasi Anda?",
+                    options: [
+                        { text: "< 1 Tahun", score: 1 },
+                        { text: "1 - 3 Tahun", score: 2 },
+                        { text: "3 - 5 Tahun", score: 3 },
+                        { text: "> 5 Tahun", score: 4 }
+                    ]
+                },
+                {
+                    q: "Seberapa jauh pemahaman Anda tentang investasi?",
+                    options: [
+                        { text: "Pemula (Baru belajar)", score: 1 },
+                        { text: "Menengah (Paham dasar)", score: 2 },
+                        { text: "Mahir (Berpengalaman)", score: 3 },
+                        { text: "Expert (Profesional)", score: 4 }
+                    ]
+                },
+                {
+                    q: "Jika pasar saham turun 20% dalam sebulan, apa yang Anda lakukan?",
+                    options: [
+                        { text: "Jual semua segera", score: 1 },
+                        { text: "Jual sebagian", score: 2 },
+                        { text: "Tunggu (Hold)", score: 3 },
+                        { text: "Beli lagi (Buy the dip)", score: 4 }
+                    ]
+                }
+            ];
+
+            const handleAnswer = (val) => {
+                setScore(score + val);
+                setStep(step + 1);
+            };
+            
+            const resetQuiz = () => {
+                setStep(0);
+                setScore(0);
+                setShowModal(false);
+            };
+
+            const getResult = () => {
+                if (score <= 5) return { type: 'Konservatif', desc: 'Anda mengutamakan keamanan modal. Rekomendasi: Pasar Uang & Obligasi.', color: 'text-green-600', bg: 'bg-green-100', icon: 'shield' };
+                if (score <= 9) return { type: 'Moderat', desc: 'Anda berani mengambil sedikit risiko untuk return lebih. Rekomendasi: Campuran.', color: 'text-blue-600', bg: 'bg-blue-100', icon: 'scale' };
+                return { type: 'Agresif', desc: 'Anda siap menghadapi fluktuasi pasar demi return tinggi. Rekomendasi: Saham.', color: 'text-purple-600', bg: 'bg-purple-100', icon: 'rocket' };
+            };
+
+            return (
+                <div className="py-20 bg-slate-50 relative">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="bg-[#111827] rounded-[40px] p-8 md:p-16 relative overflow-hidden text-white shadow-2xl">
+                            {/* Decorative Background - Turquoise accents */}
+                            <div className="absolute top-0 right-0 w-96 h-96 bg-teal-500 rounded-full blur-[100px] opacity-20"></div>
+                            
+                            <div className="flex flex-col md:flex-row items-center justify-between relative z-10 gap-10">
+                                <div className="md:w-1/2">
+                                    <div className="inline-block bg-teal-500/20 text-teal-400 font-bold px-4 py-1.5 rounded-full text-sm mb-6 border border-teal-500/30">
+                                        ✨ Fitur Unggulan
+                                    </div>
+                                    <h2 className="text-3xl md:text-5xl font-extrabold mb-6 leading-tight">
+                                        Bingung Mulai <br/>
+                                        Dari Mana?
+                                    </h2>
+                                    <p className="text-slate-300 text-lg mb-8 leading-relaxed">
+                                        Gunakan <strong>Robo Advisor</strong>. Teknologi kami akan menganalisis profil risikomu dan memilihkan portofolio reksadana yang paling optimal secara otomatis.
+                                    </p>
+                                    <button 
+                                        onClick={() => setShowModal(true)}
+                                        className="bg-teal-500 hover:bg-teal-600 text-white px-8 py-3.5 rounded-full font-bold text-lg shadow-lg shadow-teal-900/20 transition-all transform hover:scale-105"
+                                    >
+                                        Coba Robo Advisor
+                                    </button>
+                                </div>
+
+                                <div className="md:w-1/2 flex justify-center">
+                                    {/* Robo Advisor UI Card */}
+                                    <div className="bg-white text-slate-800 p-6 rounded-3xl w-full max-w-sm shadow-2xl transform rotate-3 hover:rotate-0 transition-transform duration-500">
+                                        <div className="flex items-center gap-4 mb-6 border-b border-slate-100 pb-4">
+                                            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center">
+                                                <i data-lucide="bot" className="w-6 h-6 text-slate-600"></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-slate-400 font-bold uppercase">Profil Kamu</p>
+                                                <p className="text-lg font-bold">Moderat (Skor 7/10)</p>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-4">
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-3 h-3 rounded-full bg-teal-500"></div>
+                                                    <span className="text-sm font-semibold text-slate-600">Pasar Uang</span>
+                                                </div>
+                                                <span className="font-bold">20%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                                <div className="bg-teal-500 h-full rounded-full" style={{width: '20%'}}></div>
+                                            </div>
+
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                                                    <span className="text-sm font-semibold text-slate-600">Obligasi</span>
+                                                </div>
+                                                <span className="font-bold">50%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                                <div className="bg-blue-500 h-full rounded-full" style={{width: '50%'}}></div>
+                                            </div>
+
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+                                                    <span className="text-sm font-semibold text-slate-600">Saham</span>
+                                                </div>
+                                                <span className="font-bold">30%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                                <div className="bg-purple-500 h-full rounded-full" style={{width: '30%'}}></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Quiz Modal */}
+                    {showModal && (
+                        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={resetQuiz}></div>
+                            <div className="bg-white rounded-[32px] shadow-2xl w-full max-w-lg relative z-10 modal-animate overflow-hidden p-8">
+                                <button onClick={resetQuiz} className="absolute top-4 right-4 p-2 bg-slate-100 rounded-full hover:bg-slate-200 transition-colors">
+                                    <i data-lucide="x" className="w-5 h-5 text-slate-600"></i>
+                                </button>
+
+                                {step < questions.length ? (
+                                    <div>
+                                        <div className="mb-6">
+                                            <span className="text-xs font-bold text-teal-600 uppercase tracking-wider">Pertanyaan {step + 1} dari {questions.length}</span>
+                                            <div className="w-full bg-slate-100 h-2 rounded-full mt-2">
+                                                <div className="bg-teal-500 h-full rounded-full transition-all duration-300" style={{width: `${((step + 1) / questions.length) * 100}%`}}></div>
+                                            </div>
+                                        </div>
+                                        <h3 className="text-2xl font-bold text-slate-800 mb-6">{questions[step].q}</h3>
+                                        <div className="space-y-3">
+                                            {questions[step].options.map((opt, idx) => (
+                                                <button 
+                                                    key={idx}
+                                                    onClick={() => handleAnswer(opt.score)}
+                                                    className="w-full text-left p-4 rounded-xl border-2 border-slate-100 hover:border-teal-500 hover:bg-teal-50 transition-all font-semibold text-slate-700 hover:text-teal-700"
+                                                >
+                                                    {opt.text}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="text-center">
+                                        <div className={`w-20 h-20 ${getResult().bg} rounded-full flex items-center justify-center mx-auto mb-6`}>
+                                            <i data-lucide={getResult().icon} className={`w-10 h-10 ${getResult().color}`}></i>
+                                        </div>
+                                        <h3 className="text-3xl font-bold text-slate-900 mb-2">Profil Anda: <span className={getResult().color}>{getResult().type}</span></h3>
+                                        <p className="text-slate-600 mb-8 leading-relaxed">
+                                            {getResult().desc}
+                                        </p>
+                                        <button onClick={resetQuiz} className="w-full bg-teal-600 text-white py-3.5 rounded-xl font-bold hover:bg-teal-700 transition-colors">
+                                            Mulai Investasi Sekarang
+                                        </button>
+                                        <button onClick={resetQuiz} className="mt-4 text-slate-400 text-sm font-semibold hover:text-slate-600">
+                                            Ulangi Kuis
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const AcademySection = () => {
+            const [activeTab, setActiveTab] = useState('basic');
+
+            const modules = {
+                basic: [
+                    { title: 'Memahami Cashflow', desc: 'Atur pemasukan dan pengeluaran agar tidak boncos tiap bulan.', time: '5 min', icon: 'wallet' },
+                    { title: 'Dana Darurat 101', desc: 'Kenapa kamu butuh dana darurat sebelum mulai investasi.', time: '7 min', icon: 'shield-alert' },
+                    { title: 'Apa itu Inflasi?', desc: 'Musuh terbesar uangmu dan bagaimana cara mengalahkannya.', time: '4 min', icon: 'trending-up' },
+                    { title: 'Mengenal Reksadana', desc: 'Cara kerja investasi paling ramah untuk pemula.', time: '10 min', icon: 'sprout' }
+                ],
+                intermediate: [
+                    { title: 'Analisis Fundamental', desc: 'Cara membaca laporan keuangan perusahaan sederhana.', time: '15 min', icon: 'book-open' },
+                    { title: 'Diversifikasi Aset', desc: 'Jangan taruh semua telur dalam satu keranjang.', time: '8 min', icon: 'pie-chart' },
+                    { title: 'Dollar Cost Averaging', desc: 'Strategi investasi rutin tanpa pusing mikirin harga pasar.', time: '6 min', icon: 'repeat' },
+                    { title: 'Saham Blue Chip', desc: 'Mengenal saham-saham perusahaan raksasa yang stabil.', time: '12 min', icon: 'building' }
+                ],
+                advanced: [
+                    { title: 'Strategi Hedging', desc: 'Lindungi nilai asetmu saat pasar sedang crash.', time: '20 min', icon: 'umbrella' },
+                    { title: 'Analisis Teknikal', desc: 'Membaca grafik candlestick dan indikator pasar.', time: '25 min', icon: 'activity' },
+                    { title: 'Trading Options', desc: 'Pengantar instrumen derivatif tingkat lanjut.', time: '30 min', icon: 'zap' },
+                    { title: 'Makroekonomi Global', desc: 'Bagaimana The Fed dan suku bunga mempengaruhi portofoliomu.', time: '15 min', icon: 'globe' }
+                ]
+            };
+
+            const getTabColor = (tab) => {
+                if (tab === 'basic') return 'text-teal-600';
+                if (tab === 'intermediate') return 'text-blue-600';
+                if (tab === 'advanced') return 'text-purple-600';
+                return 'text-slate-600';
+            };
+
+            return (
+                <div id="academy" className="py-20 bg-white">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-10">
+                            <span className="text-teal-600 font-bold text-sm tracking-wide uppercase">Observer Academy</span>
+                            <h2 className="text-3xl font-bold text-slate-900 mt-2 mb-4">Kelas Finansial Terlengkap</h2>
+                            <p className="text-slate-500 max-w-2xl mx-auto">
+                                Tingkatkan literasi keuanganmu secara bertahap. Mulai dari dasar hingga strategi tingkat lanjut.
+                            </p>
+                        </div>
+
+                        {/* Tabs */}
+                        <div className="flex justify-center mb-12">
+                            <div className="bg-slate-100 p-1 rounded-full flex gap-1">
+                                {['basic', 'intermediate', 'advanced'].map((tab) => (
+                                    <button
+                                        key={tab}
+                                        onClick={() => setActiveTab(tab)}
+                                        className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
+                                            activeTab === tab 
+                                            ? `bg-white ${getTabColor(tab)} shadow-sm` 
+                                            : 'text-slate-500 hover:text-slate-700'
+                                        }`}
+                                    >
+                                        {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        
+                        {/* Grid Content */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-fade-in">
+                            {modules[activeTab].map((mod, idx) => (
+                                <div key={idx} className="app-card p-6 hover:border-teal-300 group cursor-pointer h-full flex flex-col">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className={`p-3 rounded-2xl ${activeTab === 'basic' ? 'bg-teal-100 text-teal-600' : activeTab === 'intermediate' ? 'bg-blue-100 text-blue-600' : 'bg-purple-100 text-purple-600'}`}>
+                                            <i data-lucide={mod.icon} className="w-6 h-6"></i>
+                                        </div>
+                                        <span className="text-xs font-semibold text-slate-400 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
+                                            {mod.time}
+                                        </span>
+                                    </div>
+                                    <h3 className={`text-lg font-bold text-slate-800 mb-2 transition-colors ${activeTab === 'basic' ? 'group-hover:text-teal-600' : activeTab === 'intermediate' ? 'group-hover:text-blue-600' : 'group-hover:text-purple-600'}`}>
+                                        {mod.title}
+                                    </h3>
+                                    <p className="text-sm text-slate-500 leading-relaxed flex-grow">
+                                        {mod.desc}
+                                    </p>
+                                    <div className={`mt-4 pt-4 border-t border-slate-50 flex items-center text-sm font-bold group-hover:gap-2 transition-all ${activeTab === 'basic' ? 'text-teal-600' : activeTab === 'intermediate' ? 'text-blue-600' : 'text-purple-600'}`}>
+                                        Mulai Belajar <i data-lucide="arrow-right" className="w-4 h-4 ml-1"></i>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AboutSection = () => {
+            return (
+                <div id="about" className="py-20 bg-slate-50 border-t border-slate-200">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col md:flex-row gap-12 items-center">
+                            <div className="md:w-1/2 order-2 md:order-1">
+                                <span className="text-teal-600 font-bold text-sm tracking-wide uppercase">Tentang Kami</span>
+                                <h2 className="text-3xl font-bold text-slate-900 mt-2 mb-6">Misi Kami: Demokratisasi Akses Investasi</h2>
+                                <p className="text-slate-600 mb-6 leading-relaxed">
+                                    <strong>Observer</strong> lahir dari sebuah keresahan sederhana: <em>Mengapa memulai investasi terasa begitu rumit dan menakutkan bagi banyak orang?</em>
+                                </p>
+                                <p className="text-slate-600 mb-6 leading-relaxed">
+                                    Kami percaya bahwa kebebasan finansial adalah hak setiap orang, bukan hanya mereka yang memiliki modal besar atau latar belakang ekonomi. 
+                                    Tujuan utama kami adalah menyederhanakan data pasar yang kompleks menjadi wawasan yang mudah dimengerti, serta menyediakan alat bantu (Robo Advisor) untuk membantu Anda mengambil keputusan keuangan dengan percaya diri.
+                                </p>
+                                <div className="grid grid-cols-2 gap-6 mt-8 border-t border-slate-200 pt-8">
+                                    <div>
+                                        <h4 className="text-4xl font-extrabold text-teal-600">500rb+</h4>
+                                        <p className="text-slate-500 text-sm mt-1 font-semibold">Investor Terbantu</p>
+                                    </div>
+                                    <div>
+                                        <h4 className="text-4xl font-extrabold text-teal-600">Rp 2T+</h4>
+                                        <p className="text-slate-500 text-sm mt-1 font-semibold">Aset Dikelola</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="md:w-1/2 relative order-1 md:order-2">
+                                {/* Decorative elements */}
+                                <div className="absolute -top-4 -left-4 w-32 h-32 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-pulse"></div>
+                                <div className="absolute -bottom-4 -right-4 w-32 h-32 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-pulse" style={{animationDelay: '1s'}}></div>
+                                
+                                <img 
+                                    src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=1000&auto=format&fit=crop" 
+                                    alt="Tim Observer" 
+                                    className="rounded-[32px] shadow-2xl relative z-10 w-full object-cover h-96 transform rotate-2 hover:rotate-0 transition-transform duration-500"
+                                />
+                                <div className="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl z-20 flex items-center gap-3 animate-bounce" style={{animationDuration: '3s'}}>
+                                    <div className="bg-yellow-100 p-2 rounded-full text-yellow-600">
+                                        <i data-lucide="star" className="w-5 h-5 fill-current"></i>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-slate-400 font-bold">Rating Aplikasi</p>
+                                        <p className="text-lg font-bold text-slate-800">4.9/5.0</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Footer = () => {
+            return (
+                <footer className="bg-slate-50 pt-16 pb-8 border-t border-slate-200">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+                            <div className="col-span-1 md:col-span-1">
+                                <div className="flex items-center gap-2 mb-6">
+                                    <div className="w-8 h-8 bg-brand rounded-full flex items-center justify-center">
+                                        <i data-lucide="leaf" className="text-white w-5 h-5"></i>
+                                    </div>
+                                    <span className="font-extrabold text-xl text-slate-800">Observer</span>
+                                </div>
+                                <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+                                    Observer adalah aplikasi investasi reksadana dan saham untuk pemula. Aman, mudah, dan bebas ribet.
+                                </p>
+                                <div className="flex gap-4">
+                                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-slate-400 hover:text-teal-500 cursor-pointer transition-colors">
+                                        <i data-lucide="instagram" className="w-5 h-5"></i>
+                                    </div>
+                                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-slate-400 hover:text-teal-500 cursor-pointer transition-colors">
+                                        <i data-lucide="twitter" className="w-5 h-5"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h4 className="font-bold text-slate-900 mb-4">Produk</h4>
+                                <ul className="space-y-3 text-slate-500 text-sm font-medium">
+                                    <li><a href="#" className="hover:text-teal-600">Reksadana</a></li>
+                                    <li><a href="#" className="hover:text-teal-600">Saham</a></li>
+                                    <li><a href="#" className="hover:text-teal-600">SBN</a></li>
+                                    <li><a href="#" className="hover:text-teal-600">Robo Advisor</a></li>
+                                </ul>
+                            </div>
+
+                             <div>
+                                <h4 className="font-bold text-slate-900 mb-4">Support</h4>
+                                <ul className="space-y-3 text-slate-500 text-sm font-medium">
+                                    <li><a href="#" className="hover:text-teal-600">Pusat Bantuan</a></li>
+                                    <li><a href="#" className="hover:text-teal-600">Syarat & Ketentuan</a></li>
+                                    <li><a href="#" className="hover:text-teal-600">Kebijakan Privasi</a></li>
+                                </ul>
+                            </div>
+
+                             <div id="download-area">
+                                <h4 className="font-bold text-slate-900 mb-4">Download</h4>
+                                <div className="space-y-3">
+                                    <button className="w-full bg-slate-900 text-white py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors">
+                                        <i data-lucide="apple" className="w-5 h-5"></i>
+                                        <span className="text-xs font-bold">App Store</span>
+                                    </button>
+                                    <button className="w-full bg-slate-900 text-white py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors">
+                                        <i data-lucide="play-circle" className="w-5 h-5"></i>
+                                        <span className="text-xs font-bold">Google Play</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="border-t border-slate-200 pt-8 text-center">
+                            <p className="text-slate-400 text-xs font-medium">
+                                &copy; 2024 Observer Technologies Indonesia. Terdaftar dan diawasi oleh OJK.
+                            </p>
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+
+        const App = () => {
+            const [isAuthOpen, setAuthOpen] = useState(false);
+            const [authTab, setAuthTab] = useState('register'); // 'register' or 'login'
+
+            const handleOpenAuth = (tab) => {
+                setAuthTab(tab);
+                setAuthOpen(true);
+            };
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, []);
+
+            return (
+                <div className="min-h-screen overflow-x-hidden">
+                    <Navbar onOpenAuth={handleOpenAuth} />
+                    <Hero />
+                    <Products />
+                    <MarketAnalysis />
+                    <RoboAdvisor />
+                    <AcademySection />
+                    <AboutSection />
+                    <Footer />
+
+                    <AuthModal 
+                        isOpen={isAuthOpen} 
+                        onClose={() => setAuthOpen(false)} 
+                        initialTab={authTab} 
+                    />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
